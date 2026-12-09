@@ -652,7 +652,7 @@ route("/login", async function(){
         '<button class="btn btn-primary btn-block" type="submit">Log in</button>' +
       '</form>' +
       '<div class="divider">or continue with</div>' +
-      '<button class="social-btn" data-action="oauth" data-provider="X" data-kind="creator" style="width:100%;"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26L22.5 21.75h-6.657l-5.214-6.817-5.967 6.817H1.354l7.73-8.835L1.5 2.25h6.826l4.712 6.231 5.206-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77Z"/></svg>Sign in with X</button>' +
+      '<button class="social-btn" data-action="oauth" data-provider="X" data-kind="creator" data-flow="login" style="width:100%;"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26L22.5 21.75h-6.657l-5.214-6.817-5.967 6.817H1.354l7.73-8.835L1.5 2.25h6.826l4.712 6.231 5.206-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77Z"/></svg>Sign in with X</button>' +
       '<div class="foot-link">New to Nexora? <button data-nav="/signup">Sign up</button></div>' +
     '</div></div>' +
   '</div>';
@@ -662,7 +662,12 @@ route("/oauth-complete", async function(){
   var qIndex = hash.indexOf("?");
   var params = new URLSearchParams(qIndex > -1 ? hash.slice(qIndex+1) : "");
   var token = params.get("token"), role = params.get("role");
-  if(token && role){
+  var socialError = params.get("error");
+  if(socialError === "account-not-found"){
+    toast("No Nexora account is linked to this X account. Choose your account type to sign up.", true);
+    navigate("/signup");
+    return loadingShell();
+  } else if(token && role){
     setSession(token, role);
     var accountStatus = params.get("account");
     if(params.get("provider") === "x"){
@@ -1219,7 +1224,8 @@ function wireGlobal(){
     btn.addEventListener("click", function(){
       var kind = btn.getAttribute("data-kind") || "creator";
       var provider = btn.getAttribute("data-provider") || "Google";
-      window.location.href = "/auth/" + (provider === "X" ? "x" : "google") + "?role=" + encodeURIComponent(kind);
+      var flow = btn.getAttribute("data-flow") || "signup";
+      window.location.href = "/auth/" + (provider === "X" ? "x" : "google") + "?role=" + encodeURIComponent(kind) + "&flow=" + encodeURIComponent(flow);
     });
   });
 

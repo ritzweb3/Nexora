@@ -33,8 +33,11 @@ router.post("/campaigns", (req, res) => {
     youtube: String(socials.youtube || "").trim(),
   };
   if (!Object.values(projectSocials).some(Boolean)) return res.status(400).json({ error: "Add at least one project social media handle." });
-  if (!Number.isFinite(creatorsNeededNum) || creatorsNeededNum <= 0) return res.status(400).json({ error: "creatorsNeeded must be a positive number." });
-  if (!Number.isFinite(durationDaysNum) || durationDaysNum <= 0) return res.status(400).json({ error: "durationDays must be a positive number." });
+  if (!Number.isInteger(creatorsNeededNum) || creatorsNeededNum <= 0) return res.status(400).json({ error: "creatorsNeeded must be a positive whole number." });
+  if (!Number.isInteger(durationDaysNum) || durationDaysNum <= 0) return res.status(400).json({ error: "durationDays must be a positive whole number." });
+  if (amountSent !== undefined && amountSent !== null && amountSent !== "" && (!Number.isFinite(Number(amountSent)) || Number(amountSent) < 0)) {
+    return res.status(400).json({ error: "amountSent must be a non-negative number." });
+  }
 
   const campaignId = id("cp");
   const row = db.insertCampaign({
@@ -60,7 +63,9 @@ router.post("/campaigns/:id/mark-payment-sent", (req, res) => {
   if (!c) return res.status(404).json({ error: "Not found." });
   if (c.payment_sent) return res.status(409).json({ error: "Already marked as sent." });
   const { amountSent } = req.body || {};
-  const updated = db.markCampaignPaymentSent(c.id, amountSent ? Number(amountSent) : c.amount_sent);
+  const parsedAmount = amountSent === undefined || amountSent === null || amountSent === "" ? c.amount_sent : Number(amountSent);
+  if (!Number.isFinite(parsedAmount) || parsedAmount < 0) return res.status(400).json({ error: "amountSent must be a non-negative number." });
+  const updated = db.markCampaignPaymentSent(c.id, parsedAmount);
   res.json({ ok: true, campaign: campaignSummary(updated) });
 });
 
