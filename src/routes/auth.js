@@ -52,13 +52,25 @@ router.post("/signup", async (req, res) => {
 
 router.post("/login", async (req, res) => {
   const { role, email, password } = req.body || {};
-  if (!["creator", "project"].includes(role)) return res.status(400).json({ error: "role must be 'creator' or 'project'." });
-  const row = role === "creator" ? db.findCreatorByEmail((email || "").toLowerCase()) : db.findProjectByEmail((email || "").toLowerCase());
-  if (!row || !row.password_hash) return res.status(401).json({ error: "Invalid email or password." });
-  const ok = await bcrypt.compare(password || "", row.password_hash);
-  if (!ok) return res.status(401).json({ error: "Invalid email or password." });
-  const token = sign({ role, id: row.id });
-  res.json({ token, role, id: row.id, profile: role === "creator" ? creatorPublic(row) : projectPublic(row) });
+  const emailLower = (email || "").toLowerCase();
+
+  if (role) {
+    if (!["creator", "project"].includes(role)) return res.status(400).json({ error: "role must be 'creator' or 'project'." });
+  }
+
+  const candidates = role
+    ? [[role, role === "creator" ? db.findCreatorByEmail(emailLower) : db.findProjectByEmail(emailLower)]]
+    : [["creator", db.findCreatorByEmail(emailLower)], ["project", db.findProjectByEmail(emailLower)]];
+
+  for (const [candidateRole, row] of candidates) {
+    if (!row || !row.password_hash) continue;
+    const ok = await bcrypt.compare(password || "", row.password_hash);
+    if (!ok) continue;
+    const token = sign({ role: candidateRole, id: row.id });
+    return res.json({ token, role: candidateRole, id: row.id, profile: candidateRole === "creator" ? creatorPublic(row) : projectPublic(row) });
+  }
+
+  return res.status(401).json({ error: "Invalid email or password." });
 });
 
 /* ---------------------------------------------------------

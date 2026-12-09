@@ -456,7 +456,7 @@ function marketingNav(){
     '</div>' +
     '<div class="nav-actions">' +
       '<button class="btn btn-ghost btn-sm" data-nav="/login">Log in</button>' +
-      '<button class="btn btn-primary btn-sm" data-nav="/signup/creator">Sign up</button>' +
+      '<button class="btn btn-primary btn-sm" data-nav="/signup">Sign up</button>' +
     '</div>' +
   '</div>';
 }
@@ -538,8 +538,8 @@ route("/", async function(){
           '<h1>Real campaigns, <span class="accent-word">verified by hand</span>, paid straight to your wallet.</h1>' +
           '<p class="hero-sub">Nexora connects web3 projects with creators. Projects send campaign funds directly to us; once we\'ve confirmed the payment, creators post, we verify the results ourselves, and pay out to the wallet address you registered.</p>' +
           '<div class="hero-cta">' +
-            '<button class="btn btn-primary" data-nav="/signup/creator">Join as a creator</button>' +
-            '<button class="btn btn-ghost" data-nav="/signup/project">Post a campaign</button>' +
+            '<button class="btn btn-primary" data-nav="/signup">Join as a creator</button>' +
+            '<button class="btn btn-ghost" data-nav="/signup">Post a campaign</button>' +
           '</div>' +
         '</div>' +
         '<div class="hero-stats">' +
@@ -570,7 +570,7 @@ route("/", async function(){
             '<li>Submit the link to your post once it\'s live</li>' +
             '<li>Get paid as soon as we\'ve verified your results</li>' +
           '</ul>' +
-          '<button class="btn btn-primary" data-nav="/signup/creator" style="margin-top:8px;">Sign up as a creator</button>' +
+          '<button class="btn btn-primary" data-nav="/signup" style="margin-top:8px;">Sign up as a creator</button>' +
         '</div>' +
         '<div class="persona-card">' +
           '<h3>For projects</h3>' +
@@ -581,7 +581,7 @@ route("/", async function(){
             '<li>We verify receipt and confirm by email</li>' +
             '<li>Watch results and payouts update on your dashboard as we verify each post</li>' +
           '</ul>' +
-          '<button class="btn btn-primary" data-nav="/signup/project" style="margin-top:8px;">Sign up as a project</button>' +
+          '<button class="btn btn-primary" data-nav="/signup" style="margin-top:8px;">Sign up as a project</button>' +
         '</div>' +
       '</div>' +
     '</div>' +
@@ -596,41 +596,41 @@ route("/404", async function(){
 });
 
 /* =========================================================
-   VIEW: SIGNUP — email/password or Google only. Creators must give a
-   wallet address up front (Google sign-ups fill it in right after).
+   VIEW: SIGNUP — universal account creation
 ========================================================= */
-function signupView(kind){
-  var isCreator = kind === "creator";
+function signupView(){
   return '<div class="auth-shell">' +
     '<div class="auth-side">' +
       '<div class="brand">'+iconMark(26)+'<span>Nexora</span></div>' +
-      '<div class="auth-side-quote">"'+(isCreator ? 'I register my wallet once, post when I\'m assigned, and get paid once they\'ve checked it.' : 'We send the funds once, and everything after that is tracked for us.')+'"</div>' +
-      '<div class="auth-side-foot">'+(isCreator ? 'Ada Okafor, creator on Nexora' : 'Growth lead, Aurora Chain')+'</div>' +
+      '<div class="auth-side-quote">"Create once. Choose whether you build campaigns or grow them."</div>' +
+      '<div class="auth-side-foot">Nexora team</div>' +
     '</div>' +
     '<div class="auth-main"><div class="auth-box">' +
-      '<h2>'+(isCreator ? "Sign up as a creator" : "Sign up as a project")+'</h2>' +
-      '<div class="sub">'+(isCreator ? "You\'ll need your ETH wallet address handy — that\'s where payouts go." : "Post your first campaign in a few minutes.")+'</div>' +
-      '<div class="role-toggle">' +
-        '<button class="'+(isCreator?"active":"")+'" data-nav="/signup/creator">Creator</button>' +
-        '<button class="'+(!isCreator?"active":"")+'" data-nav="/signup/project">Project</button>' +
-      '</div>' +
+      '<h2>Create your account</h2>' +
+      '<div class="sub">Start universally, then choose how you will use Nexora.</div>' +
       '<div id="formErr"></div>' +
       '<form id="signupForm">' +
-        '<div class="field"><label>'+(isCreator ? "Full name" : "Project name")+'</label><input required name="name" placeholder="'+(isCreator?"Ada Okafor":"Aurora Chain")+'"></div>' +
+        '<input type="hidden" name="role" id="signupRoleField" value="creator">' +
+        '<div class="field"><label>Name</label><input required name="name" placeholder="Your name or project name"></div>' +
         '<div class="field"><label>Email</label><input required type="email" name="email" placeholder="you@example.com"></div>' +
         '<div class="field"><label>Password</label><input required type="password" name="password" placeholder="At least 8 characters"></div>' +
-        (isCreator ? '<div class="field"><label>ETH wallet address</label><input required name="walletAddress" placeholder="0x..."><div class="field-hint">This is where we send your payouts once we\'ve verified a post — double check it before submitting.</div></div>' : '') +
+        '<label style="display:block;font-size:13px;color:var(--text-muted);margin:18px 0 6px;">I want to join as</label>' +
+        '<div class="role-toggle">' +
+          '<button type="button" class="active" data-role="creator" data-action="signupRole">Creator</button>' +
+          '<button type="button" data-role="project" data-action="signupRole">Project</button>' +
+        '</div>' +
+        '<div class="field" id="signupWalletField"><label>ETH wallet address</label><input required name="walletAddress" placeholder="0x..."><div class="field-hint">Where your verified campaign payouts will be sent.</div></div>' +
         '<button class="btn btn-primary btn-block" type="submit">Create account</button>' +
       '</form>' +
       '<div class="divider">or continue with</div>' +
-      '<button class="social-btn" data-action="oauth" data-provider="X" data-kind="'+kind+'" style="width:100%;"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26L22.5 21.75h-6.657l-5.214-6.817-5.967 6.817H1.354l7.73-8.835L1.5 2.25h6.826l4.712 6.231 5.206-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77Z"/></svg>Sign up with X</button>' +
-      (isCreator ? '<div class="notice" style="margin-top:10px;">Signing up with X? You\'ll be asked for your wallet address right after — X doesn\'t provide one for us.</div>' : '') +
+      '<button class="social-btn" data-action="oauth" data-provider="X" data-kind="creator" style="width:100%;"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26L22.5 21.75h-6.657l-5.214-6.817-5.967 6.817H1.354l7.73-8.835L1.5 2.25h6.826l4.712 6.231 5.206-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77Z"/></svg>Sign up with X</button>' +
       '<div class="foot-link">Already have an account? <button data-nav="/login">Log in</button></div>' +
     '</div></div>' +
   '</div>';
 }
-route("/signup/creator", async function(){ return signupView("creator"); });
-route("/signup/project", async function(){ return signupView("project"); });
+route("/signup", async function(){ return signupView(); });
+route("/signup/creator", async function(){ return signupView(); });
+route("/signup/project", async function(){ return signupView(); });
 
 /* =========================================================
    VIEW: LOGIN
@@ -643,22 +643,17 @@ route("/login", async function(){
       '<div class="auth-side-foot">Nexora team</div>' +
     '</div>' +
     '<div class="auth-main"><div class="auth-box">' +
-      '<h2>Log in</h2>' +
-      '<div class="sub">Welcome back to Nexora.</div>' +
-      '<div class="role-toggle">' +
-        '<button class="active" data-role="creator" data-action="loginRole">Creator</button>' +
-        '<button data-role="project" data-action="loginRole">Project</button>' +
-      '</div>' +
+      '<h2>Welcome back</h2>' +
+      '<div class="sub">Use your email and password. We'll take you to the right account automatically.</div>' +
       '<div id="formErr"></div>' +
       '<form id="loginForm">' +
-        '<input type="hidden" name="role" id="loginRoleField" value="creator">' +
         '<div class="field"><label>Email</label><input required name="email" placeholder="you@example.com"></div>' +
         '<div class="field"><label>Password</label><input required type="password" name="password" placeholder="Your password"></div>' +
         '<button class="btn btn-primary btn-block" type="submit">Log in</button>' +
       '</form>' +
       '<div class="divider">or continue with</div>' +
       '<button class="social-btn" data-action="oauth" data-provider="X" data-kind="creator" style="width:100%;"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26L22.5 21.75h-6.657l-5.214-6.817-5.967 6.817H1.354l7.73-8.835L1.5 2.25h6.826l4.712 6.231 5.206-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77Z"/></svg>Sign in with X</button>' +
-      '<div class="foot-link">New to Nexora? <button data-nav="/signup/creator">Sign up</button></div>' +
+      '<div class="foot-link">New to Nexora? <button data-nav="/signup">Sign up</button></div>' +
     '</div></div>' +
   '</div>';
 });
@@ -1148,12 +1143,27 @@ function wireGlobal(){
   var logoutBtn = document.querySelector('[data-action="logout"]');
   if(logoutBtn) logoutBtn.addEventListener("click", function(){ clearSession(); navigate("/"); });
 
+  document.querySelectorAll('[data-action="signupRole"]').forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll('[data-action="signupRole"]').forEach(function(b){b.classList.remove("active");});
+      btn.classList.add("active");
+      var role = btn.getAttribute("data-role");
+      document.getElementById("signupRoleField").value = role;
+      var walletField = document.getElementById("signupWalletField");
+      var walletInput = walletField ? walletField.querySelector("input") : null;
+      if(walletField){ walletField.style.display = role === "creator" ? "block" : "none"; }
+      if(walletInput){ walletInput.required = role === "creator"; }
+      var oauthBtn = document.querySelector('[data-action="oauth"]');
+      if(oauthBtn) oauthBtn.setAttribute("data-kind", role);
+    });
+  });
+
   var signupForm = document.getElementById("signupForm");
   if(signupForm){
     signupForm.addEventListener("submit", async function(e){
       e.preventDefault();
-      var kind = currentPath().indexOf("project")>-1 ? "project" : "creator";
       var data = new FormData(signupForm);
+      var kind = data.get("role") || "creator";
       if(kind === "creator" && !isValidEthAddress(data.get("walletAddress"))){
         showFormErr("Enter a valid ETH wallet address (0x followed by 40 hex characters).");
         return;
@@ -1187,12 +1197,11 @@ function wireGlobal(){
     loginForm.addEventListener("submit", async function(e){
       e.preventDefault();
       var data = new FormData(loginForm);
-      var role = data.get("role");
       var email = data.get("email"), password = data.get("password");
       try{
-        var result = await apiPost("/auth/login", { role: role, email: email, password: password });
+        var result = await apiPost("/auth/login", { email: email, password: password });
         setSession(result.token, result.role);
-        navigate(role === "project" ? "/project" : "/creator");
+        navigate(result.role === "project" ? "/project" : "/creator");
       }catch(err){
         try{
           var adminResult = await apiPost("/auth/admin-login", { email: email, password: password });
@@ -1203,16 +1212,6 @@ function wireGlobal(){
           showFormErr("Invalid email or password.");
         }
       }
-    });
-    document.querySelectorAll('[data-action="loginRole"]').forEach(function(btn){
-      btn.addEventListener("click", function(){
-        document.querySelectorAll('[data-action="loginRole"]').forEach(function(b){b.classList.remove("active");});
-        btn.classList.add("active");
-        var role = btn.getAttribute("data-role");
-        document.getElementById("loginRoleField").value = role;
-        var oauthBtn = document.querySelector('[data-action="oauth"]');
-        if(oauthBtn) oauthBtn.setAttribute("data-kind", role);
-      });
     });
   }
 
