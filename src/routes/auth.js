@@ -1,5 +1,6 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
+const crypto = require("crypto");
 const db = require("../db");
 const { id } = require("../utils/ids");
 const { sign } = require("../utils/jwt");
@@ -99,6 +100,90 @@ router.get("/google", (req, res) => {
     prompt: "select_account",
   });
   res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
+});
+
+const xStates = new Map();
+
+router.get("/x", (req, res) => {
+  const role = req.query.role === "project" ? "project" : "creator";
+  if (!process.env.X_CLIENT_ID) return res.status(501).json({ error: "X_CLIENT_ID is not configured yet." });
+
+  const state = crypto.randomBytes(24).toString("hex");
+  const verifier = crypto.randomBytes(48).toString("base64url");
+  const challenge = crypto.createHash("sha256").update(verifier).digest("base64url");
+  xStates.set(state, { role, verifier });
+
+  const params = new URLSearchParams({
+    response_type: "code",
+    client_id: process.env.X_CLIENT_ID,
+    redirect_uri: process.env.X_REDIRECT_URI || "http://localhost:4000/auth/x/callback",
+    scope: "tweet.read users.read",
+    state,
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+  });
+  res.redirect(`https://twitter.com/i/oauth2/authorize?${params.toString()}`);
+});
+
+router.get("/x/callback", async (req, res) => {
+  const state = xStates.get(req.query.state);
+  if (!state) return res.status(400).json({ error: "Invalid or expired X sign-in state." });
+  xStates.delete(req.query.state);
+
+  const { code } = req.query;
+  if (!code) return res.status(400).json({ error: "Missing authorization code." });
+  if (!process.env.X_CLIENT_ID) return res.status(501).json({ error: "X OAuth is not configured." });
+
+  try {
+    const redirectUri = process.env.X_REDIRECT_URI || "http://localhost:4000/auth/x/callback";
+    const tokenBody = new URLSearchParams({
+      code,
+      grant_type: "authorization_code",
+      client_id: process.env.X_CLIENT_ID,
+      redirect_uri: redirectUri,
+      code_verifier: state.verifier,
+    });
+    const tokenHeaders = { "Content-Type": "application/x-www-form-urlencoded" };
+    if (process.env.X_CLIENT_SECRET) {
+      tokenHeaders.Authorization = "Basic " + Buffer.from(`${process.env.X_CLIENT_ID}:${process.env.X_CLIENT_SECRET}`).toString("base64");
+    }
+
+    const tokenRes = await fetch("https://api.twitter.com/2/oauth2/token", {
+      method: "POST",
+      headers: tokenHeaders,
+      body: tokenBody,
+    });
+    const tokenData = await tokenRes.json();
+    if (!tokenRes.ok) throw new Error(tokenData.error_description || tokenData.detail || "X token exchange failed.");
+
+    const profileRes = await fetch("https://api.x.com/2/users/me", {
+      headers: { Authorization: `Bearer ${tokenData.access_token}` },
+    });
+    const profileData = await profileRes.json();
+    if (!profileRes.ok) throw new Error(profileData.detail || "Could not load your X profile.");
+
+    const profile = profileData.data;
+    if (!profile) throw new Error("X did not return a profile.");
+
+    const role = state.role;
+    const emailLower = `x-${profile.id}@nexora.local`;
+    let row = role === "creator" ? db.findCreatorByEmail(emailLower) : db.findProjectByEmail(emailLower);
+    if (!row) {
+      const newId = id(role === "creator" ? "cr" : "pr");
+      if (role === "creator") {
+        row = db.insertCreator({ id: newId, name: profile.name || `@${profile.username}`, email: emailLower, authProvider: "x", walletAddress: null, createdAt: Date.now() });
+        db.updateCreatorSocials(row.id, { twitter: `@${profile.username}`, tiktok: "", instagram: "", youtube: "" });
+      } else {
+        row = db.insertProject({ id: newId, name: profile.name || `@${profile.username}`, email: emailLower, authProvider: "x", createdAt: Date.now() });
+      }
+    }
+
+    const token = sign({ role, id: row.id });
+    const front = process.env.FRONTEND_URL || "";
+    res.redirect(`${front}/#/oauth-complete?token=${encodeURIComponent(token)}&role=${role}&provider=x`);
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
 });
 
 router.get("/google/callback", async (req, res) => {

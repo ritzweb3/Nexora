@@ -156,11 +156,12 @@ change.
 3. **Set your real payout rates** (`RATE_PER_1000_VIEWS`,
    `RATE_PER_500_LIKES`) -- these are just a starting suggestion on the
    review form, but get them close to what you actually intend to pay.
-4. **Register a Google OAuth client** (console.cloud.google.com -> APIs &
-   Services -> Credentials -> OAuth client ID -> Web application). Set the
-   authorized redirect URI to `https://yourdomain.com/auth/google/callback`,
-   then set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and
-   `GOOGLE_REDIRECT_URI` in your environment.
+4. **Register OAuth clients** (console.cloud.google.com for Google and
+   developer.x.com for X). Set the authorized redirect URIs to
+   `https://yourdomain.com/auth/google/callback` and
+   `https://yourdomain.com/auth/x/callback`, then set `GOOGLE_CLIENT_ID`,
+   `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `X_CLIENT_ID`,
+   `X_CLIENT_SECRET`, and `X_REDIRECT_URI` in your environment.
 5. **Add rate limiting** on `/auth/*` -- `npm install express-rate-limit` and
    wrap the auth router; a few lines, meaningfully reduces brute-force risk.
 6. **Decide how you're actually sending crypto.** This app tracks status and

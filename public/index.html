@@ -656,8 +656,8 @@ route("/login", async function(){
         '<div class="field"><label>Password</label><input required type="password" name="password" placeholder="Your password"></div>' +
         '<button class="btn btn-primary btn-block" type="submit">Log in</button>' +
       '</form>' +
-      /*'<div class="divider">or continue with</div>' +
-      '<button class="social-btn" data-action="oauth" data-provider="Google" data-kind="creator" style="width:100%;">Continue with Google</button>' + */
+      '<div class="divider">or continue with</div>' +
+      '<button class="social-btn" data-action="oauth" data-provider="X" data-kind="creator" style="width:100%;"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26L22.5 21.75h-6.657l-5.214-6.817-5.967 6.817H1.354l7.73-8.835L1.5 2.25h6.826l4.712 6.231 5.206-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77Z"/></svg>Sign in with X</button>' +
       '<div class="foot-link">New to Nexora? <button data-nav="/signup/creator">Sign up</button></div>' +
     '</div></div>' +
   '</div>';
@@ -669,9 +669,9 @@ route("/oauth-complete", async function(){
   var token = params.get("token"), role = params.get("role");
   if(token && role){
     setSession(token, role);
-    toast("Signed in with Google.");
+    toast(params.get("provider") === "x" ? "Signed in with X." : "Signed in with Google.");
   } else {
-    toast("Google sign-in didn't complete — try again.", true);
+    toast("Social sign-in didn't complete — try again.", true);
   }
   navigate(role === "project" ? "/project" : role === "creator" ? "/creator" : "/login");
   return loadingShell();
@@ -1203,7 +1203,10 @@ function wireGlobal(){
       btn.addEventListener("click", function(){
         document.querySelectorAll('[data-action="loginRole"]').forEach(function(b){b.classList.remove("active");});
         btn.classList.add("active");
-        document.getElementById("loginRoleField").value = btn.getAttribute("data-role");
+        var role = btn.getAttribute("data-role");
+        document.getElementById("loginRoleField").value = role;
+        var oauthBtn = document.querySelector('[data-action="oauth"]');
+        if(oauthBtn) oauthBtn.setAttribute("data-kind", role);
       });
     });
   }
@@ -1211,7 +1214,8 @@ function wireGlobal(){
   document.querySelectorAll('[data-action="oauth"]').forEach(function(btn){
     btn.addEventListener("click", function(){
       var kind = btn.getAttribute("data-kind") || "creator";
-      window.location.href = "/auth/google?role=" + encodeURIComponent(kind);
+      var provider = btn.getAttribute("data-provider") || "Google";
+      window.location.href = "/auth/" + (provider === "X" ? "x" : "google") + "?role=" + encodeURIComponent(kind);
     });
   });
 
