@@ -669,7 +669,12 @@ route("/oauth-complete", async function(){
   var token = params.get("token"), role = params.get("role");
   if(token && role){
     setSession(token, role);
-    toast(params.get("provider") === "x" ? "Signed in with X." : "Signed in with Google.");
+    var accountStatus = params.get("account");
+    if(params.get("provider") === "x"){
+      toast(accountStatus === "existing" ? "X account found. Welcome back." : "New X account created.");
+    } else {
+      toast("Signed in with Google.");
+    }
   } else {
     toast("Social sign-in didn't complete — try again.", true);
   }

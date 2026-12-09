@@ -59,11 +59,15 @@ ensureAdminSeed();
 --------------------------------------------------------- */
 function findCreatorById(id) { return data.creators.find((c) => c.id === id) || null; }
 function findCreatorByEmail(email) { return data.creators.find((c) => c.email === email) || null; }
+function findCreatorByXId(xUserId) {
+  const id = String(xUserId || "");
+  return data.creators.find((c) => c.x_user_id === id || (!c.x_user_id && c.email === `x-${id}@nexora.local`)) || null;
+}
 function listAllCreators() { return data.creators.slice().sort((a, b) => b.created_at - a.created_at); }
 function insertCreator(c) {
   const row = {
     id: c.id, name: c.name, email: c.email, password_hash: c.passwordHash || null,
-    auth_provider: c.authProvider || "password", wallet_address: c.walletAddress || null,
+    auth_provider: c.authProvider || "password", x_user_id: c.xUserId || null, wallet_address: c.walletAddress || null,
     total_earned: 0,
     social_twitter: "", social_tiktok: "", social_instagram: "", social_youtube: "",
     created_at: c.createdAt || Date.now(),
@@ -104,10 +108,14 @@ function sumCreatorTotalEarned() { return data.creators.reduce((s, c) => s + c.t
 --------------------------------------------------------- */
 function findProjectById(id) { return data.projects.find((p) => p.id === id) || null; }
 function findProjectByEmail(email) { return data.projects.find((p) => p.email === email) || null; }
+function findProjectByXId(xUserId) {
+  const id = String(xUserId || "");
+  return data.projects.find((p) => p.x_user_id === id || (!p.x_user_id && p.email === `x-${id}@nexora.local`)) || null;
+}
 function insertProject(p) {
   const row = {
     id: p.id, name: p.name, email: p.email, password_hash: p.passwordHash || null,
-    auth_provider: p.authProvider || "password", created_at: p.createdAt || Date.now(),
+    auth_provider: p.authProvider || "password", x_user_id: p.xUserId || null, created_at: p.createdAt || Date.now(),
   };
   data.projects.push(row);
   save();
@@ -394,10 +402,10 @@ function countCampaignsAwaitingVerification() {
 
 module.exports = {
   findAdminByEmail,
-  findCreatorById, findCreatorByEmail, listAllCreators, insertCreator,
+  findCreatorById, findCreatorByEmail, findCreatorByXId, listAllCreators, insertCreator,
   updateCreatorSocials, updateCreatorWalletAddress, creditCreatorPayout,
   countCreators, sumCreatorTotalEarned,
-  findProjectById, findProjectByEmail, insertProject,
+  findProjectById, findProjectByEmail, findProjectByXId, insertProject,
   insertCampaign, findCampaignById, findCampaignByIdAndProject, listCampaignsByProject, listAllCampaigns,
   markCampaignPaymentVerified, markCampaignPaymentSent, countCampaigns, campaignEndsAt, isCampaignOpen,
   isAssigned, assignCreator, unassignCreator, countAssignmentsForCampaign, listAssignedCreatorIdsForCampaign,

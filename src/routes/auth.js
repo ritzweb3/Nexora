@@ -165,22 +165,45 @@ router.get("/x/callback", async (req, res) => {
     const profile = profileData.data;
     if (!profile) throw new Error("X did not return a profile.");
 
-    const role = state.role;
+    const preferredRole = state.role;
     const emailLower = `x-${profile.id}@nexora.local`;
-    let row = role === "creator" ? db.findCreatorByEmail(emailLower) : db.findProjectByEmail(emailLower);
+    const existingCreator = db.findCreatorByXId(profile.id);
+    const existingProject = db.findProjectByXId(profile.id);
+    let role = preferredRole;
+    let row;
+    let accountStatus = "new";
+
+    if (preferredRole === "creator" && existingCreator) {
+      role = "creator";
+      row = existingCreator;
+      accountStatus = "existing";
+    } else if (preferredRole === "project" && existingProject) {
+      role = "project";
+      row = existingProject;
+      accountStatus = "existing";
+    } else if (existingCreator) {
+      role = "creator";
+      row = existingCreator;
+      accountStatus = "existing";
+    } else if (existingProject) {
+      role = "project";
+      row = existingProject;
+      accountStatus = "existing";
+    }
+
     if (!row) {
       const newId = id(role === "creator" ? "cr" : "pr");
       if (role === "creator") {
-        row = db.insertCreator({ id: newId, name: profile.name || `@${profile.username}`, email: emailLower, authProvider: "x", walletAddress: null, createdAt: Date.now() });
+        row = db.insertCreator({ id: newId, name: profile.name || `@${profile.username}`, email: emailLower, authProvider: "x", xUserId: profile.id, walletAddress: null, createdAt: Date.now() });
         db.updateCreatorSocials(row.id, { twitter: `@${profile.username}`, tiktok: "", instagram: "", youtube: "" });
       } else {
-        row = db.insertProject({ id: newId, name: profile.name || `@${profile.username}`, email: emailLower, authProvider: "x", createdAt: Date.now() });
+        row = db.insertProject({ id: newId, name: profile.name || `@${profile.username}`, email: emailLower, authProvider: "x", xUserId: profile.id, createdAt: Date.now() });
       }
     }
 
     const token = sign({ role, id: row.id });
     const front = process.env.FRONTEND_URL || "";
-    res.redirect(`${front}/#/oauth-complete?token=${encodeURIComponent(token)}&role=${role}&provider=x`);
+    res.redirect(`${front}/#/oauth-complete?token=${encodeURIComponent(token)}&role=${role}&provider=x&account=${accountStatus}`);
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
